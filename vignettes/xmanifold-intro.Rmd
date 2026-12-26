@@ -1,0 +1,116 @@
+---
+title: "Introduction to xmanifold: Riemannian Geometry and Manifold Optimization in R"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Introduction to xmanifold}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+`xmanifold` provides clean-room `#![no_std]` Rust implementations of Riemannian
+manifolds, charts, intrinsic smooth and nonsmooth solvers, and Haar
+quasi-Monte Carlo multi-start with hyperoctahedral quotient deduplication.
+
+## 1. Pole-Free Correlation Elliptope (`CorrPolyHyperbolic`)
+
+Near the boundary of the correlation elliptope ($\rho = 0.99$), standard
+Cholesky-angle parameterizations suffer from polar collapse. The
+poly-hyperbolic Cholesky chart (`xm_corr_phc()`) maps $\mathbb{R}^{d(d-1)/2}$
+globally onto full-rank correlation matrices without poles.
+
+```{r}
+library(xmanifold)
+
+d <- 4L
+R_target <- matrix(0.99, d, d)
+diag(R_target) <- 1
+w <- xm_corr_to_params(R_target, chart = "phc")
+R_back <- xm_params_to_corr(w, d, chart = "phc")
+max(abs(R_back - R_target))
+```
+
+## 2. Optimization on Orthogonal, Stiefel, and Product Manifolds
+
+Intrinsic solvers (`"rlbfgs"`, `"rtr_cg"`, `"rcg"`, `"landing"`, `"dyntriv"`,
+`"radam"`) optimize directly on the manifold without penalty distortion.
+
+```{r}
+m <- xm_stiefel(5L, 2L)
+A <- diag(c(5, 4, 3, 2, 1))
+x0 <- xm_base_point(m)
+
+res <- xm_minimize(
+  m, x0,
+  fn = function(x) {
+    X <- matrix(x, 5L, 2L)
+    -0.5 * sum(X * (A %*% X))
+  },
+  gr = function(x) {
+    X <- matrix(x, 5L, 2L)
+    as.double(-(A %*% X))
+  },
+  method = "rlbfgs"
+)
+print(res)
+```
+
+Product manifolds combine heterogeneous geometries seamlessly:
+
+```{r}
+mp <- xm_product(xm_sphere(3L), xm_so(3L))
+xp0 <- xm_base_point(mp)
+res_p <- xm_minimize(
+  mp, xp0,
+  fn = function(x) -x[1L] - sum(x[4L:12L] * diag(3L)),
+  gr = function(x) c(-1, 0, 0, as.double(-diag(3L))),
+  method = "radam"
+)
+res_p$rgrad_norm
+```
+
+## 3. Sparse PCA on Stiefel via `xm_manpg()`
+
+`xm_manpg()` solves $\min_{X \in \mathrm{St}(p, k)} f(X) + \lambda \|X\|_1$
+using the Adaptive Semi-Smooth Newton dual solver.
+
+```{r}
+x0_sp <- xm_base_point(xm_stiefel(6L, 2L))
+A6 <- diag(c(4, 3, 1, 1, 0.5, 0.2))
+res_sp <- xm_manpg(
+  6L, 2L, x0_sp,
+  fn = function(x) {
+    X <- matrix(x, 6L, 2L)
+    -0.5 * sum(X * (A6 %*% X))
+  },
+  gr = function(x) {
+    X <- matrix(x, 6L, 2L)
+    as.double(-(A6 %*% X))
+  },
+  lambda = 0.25
+)
+print(res_sp)
+```
+
+## 4. Haar QMC Multi-Start with `sobol`
+
+`xm_multistart()` draws Owen-scrambled Sobol sequences from `sobol`, projects
+them uniformly onto `SO(p)` / `St(p, k)` via Mezzadri's QR map, and collapses
+symmetric mirror basins in Stage 1 and Stage 2.
+
+```{r}
+ms <- xm_multistart(
+  xm_sphere(3L),
+  fn = function(x) sum((x - c(1, 0, 0))^2),
+  n_starts = 8L,
+  top_k = 2L,
+  quotient = "sign_flip"
+)
+print(ms)
+```

@@ -1,0 +1,18 @@
+[package]
+name = "xmanifold"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Clean-room MIT Riemannian geometry and manifold optimization suite (facade)"
+repository = "https://github.com/alrobles/xmanifold"
+keywords = ["riemannian", "manifold", "optimization", "stiefel", "orthogonal"]
+categories = ["science", "mathematics"]
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+xmanifold-core = { path = "../xmanifold-core", version = "=0.1.0" }

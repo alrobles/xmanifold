@@ -1,0 +1,52 @@
+Package: xmanifold
+Type: Package
+Title: Riemannian Geometry and Manifold Optimization in 'Rust'
+Version: 0.1.0
+Authors@R: c(
+    person(given = "Angel Luis", family = "Robles Fernandez",
+           role = c("aut", "cre", "cph"),
+           email = "a.l.robles.fernandez@gmail.com",
+           comment = c(ORCID = "0000-0002-4674-4270")),
+    person(given = "The authors of the dependency Rust crates", role = "ctb",
+           comment = "see inst/AUTHORS file for details"))
+Description: Clean-room MIT Riemannian geometry and manifold optimization
+    suite implemented in stable 'Rust' ('no_std' core) with zero-copy 'savvy'
+    R bindings and a versioned C interface for cross-package native calls.
+    Provides Euclidean, sphere, oblique, special orthogonal, Stiefel,
+    Grassmann, symmetric positive definite (log-Cholesky and
+    Bures-Wasserstein), Fisher-Rao simplex, Lorentz hyperbolic, correlation
+    elliptope (poly-hyperbolic Cholesky, hemisphere product, and matrix-logarithm
+    charts), and product manifolds; intrinsic smooth and nonsmooth solvers
+    including Riemannian L-BFGS, Hager-Zhang BFGS, Steihaug-Toint trust-region
+    Newton-CG with Weingarten Hessians, Riemannian conjugate gradient,
+    retraction-free landing flow, outer-restarted dynamic trivialization,
+    Riemannian Adam/AMSGrad, and ManPG for sparse Stiefel problems; plus
+    Haar-uniform quasi-Monte Carlo multi-start via 'sobol' with hyperoctahedral
+    quotient deduplication and optional 'lkj', 'xgrad', and 'xsolver'
+    interoperability. Methods follow Edelman, Arias, and Smith (1998)
+    <doi:10.1137/s0895479895290954>, Wen and Yin (2012)
+    <doi:10.1007/s10107-012-0584-1>, Huang, Gallivan, and Absil (2015)
+    <doi:10.1137/140955483>, Lin (2019) <doi:10.1137/18m1221084>, Archakov and
+    Hansen (2021) <doi:10.3982/ecta16910>, and Thanwerdas and Pennec (2022)
+    <doi:10.1137/22m1471729>.
+URL: https://github.com/alrobles/xmanifold
+BugReports: https://github.com/alrobles/xmanifold/issues
+License: MIT + file LICENSE
+Depends: R (>= 4.1.0)
+Imports:
+    sobol (>= 1.0.0)
+Suggests:
+    knitr,
+    rmarkdown,
+    testthat (>= 3.0.0)
+Enhances:
+    lkj,
+    xgrad,
+    xsolver
+VignetteBuilder: knitr
+SystemRequirements: Cargo (Rust's package manager), rustc (>= 1.88.0)
+Encoding: UTF-8
+Language: en-US
+Roxygen: list(markdown = TRUE)
+Config/testthat/edition: 3
+RoxygenNote: 7.3.1

@@ -1,0 +1,3 @@
+useDynLib(xmanifoldabidummy, .registration = TRUE)
+importFrom(xmanifold, xm_so)
+export(abi_so3_demo)

@@ -1,0 +1,18 @@
+[package]
+name = "xmanifold-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+description = "Clean-room no_std Riemannian geometry and manifold optimization core"
+repository = "https://github.com/alrobles/xmanifold"
+keywords = ["riemannian", "manifold", "optimization", "stiefel", "orthogonal"]
+categories = ["science", "mathematics", "no-std"]
+
+[features]
+default = ["std"]
+std = []
+
+[dependencies]
+libm = "0.2"

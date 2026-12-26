@@ -1,0 +1,28 @@
+[package]
+name = "xmanifold-r"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+publish = false
+
+[workspace]
+
+[lib]
+name = "xmanifold"
+crate-type = ["staticlib"]
+
+[dependencies]
+savvy = "0.11.0"
+xmanifold-core = { path = "../../crates/xmanifold-core", version = "=0.1.0" } # @xmanifold-core-path
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0
+
+[profile.release]
+debug = 0
+lto = "thin"
+codegen-units = 1

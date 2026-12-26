@@ -1,0 +1,12 @@
+Package: xmanifoldabidummy
+Type: Package
+Title: Minimal LinkingTo Consumer of the xmanifold C ABI (Dev Tool)
+Version: 0.0.1
+Authors@R: person("Angel Luis", "Robles Fernandez", role = c("aut", "cre"),
+                  email = "a.l.robles.fernandez@gmail.com")
+Description: Smoke-test package proving that a sibling package can resolve
+    the versioned 'xmanifold' C ABI vtable via LinkingTo and R_GetCCallable.
+License: MIT + file LICENSE
+Depends: R (>= 4.1.0)
+Imports: xmanifold
+LinkingTo: xmanifold
