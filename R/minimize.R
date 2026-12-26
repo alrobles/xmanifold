@@ -54,18 +54,137 @@ xm_control <- function(grad_tol = 1e-7,
   )
 }
 
+.xm_resolve_control <- function(control) {
+  if (inherits(control, "xm_control")) return(control)
+  if (!is.list(control)) {
+    stop("`control` must be an 'xm_control' object or a named list", call. = FALSE)
+  }
+  defaults <- unclass(xm_control())
+  if (length(control)) {
+    unknown <- setdiff(names(control), names(defaults))
+    if (length(unknown)) {
+      stop("Unknown control parameter(s): ", paste(unknown, collapse = ", "), call. = FALSE)
+    }
+    defaults[names(control)] <- control
+  }
+  do.call(xm_control, defaults)
+}
+
+#' Wrap a Compiled `xgrad` Kernel for Riemannian Optimization
+#'
+#' Adapts an `"xg_f"` object from `xgrad::xg_compile()` into an
+#' `"xm_xgrad_objective"` bundle providing exact `fn`, Euclidean `gr`, and
+#' Euclidean Hessian-vector products `ehvp` for `xm_minimize()`, `xm_manpg()`,
+#' and `xm_multistart()`. Requires the optional `'xgrad'` package.
+#'
+#' @param kernel An `"xg_f"` object created by `xgrad::xg_compile()`.
+#' @param data Optional numeric vector, matrix, or `data.frame` of covariate rows
+#'   matching `kernel$n_vars` (or `NULL` when `kernel$n_vars == 0`).
+#'
+#' @return An object of class `"xm_xgrad_objective"`.
+#' @export
+#' @examples
+#' if (requireNamespace("xgrad", quietly = TRUE)) {
+#'   k <- xgrad::xg_compile(~ (x1 - 0.6)^2 + 3 * (x2 - 0.8)^2 + 5 * x3^2,
+#'                          params = c("x1", "x2", "x3"))
+#'   res <- xm_minimize(xm_sphere(3L), c(1, 1, 1) / sqrt(3), xm_xgrad(k),
+#'                      method = "rtr_cg")
+#'   res$rgrad_norm
+#' }
+xm_xgrad <- function(kernel, data = NULL) {
+  if (!inherits(kernel, "xg_f")) {
+    stop("`kernel` must be an 'xg_f' object created by xgrad::xg_compile()", call. = FALSE)
+  }
+  if (!requireNamespace("xgrad", quietly = TRUE)) {
+    stop("Package 'xgrad' is required for 'xg_f' kernels.", call. = FALSE)
+  }
+  if (is.null(data)) {
+    x_data <- numeric(0)
+    is_single <- TRUE
+  } else if (is.data.frame(data) || !is.null(dim(data))) {
+    x_data <- as.matrix(data)
+    storage.mode(x_data) <- "double"
+    is_single <- (nrow(x_data) == 1L)
+    if (is_single) x_data <- as.double(x_data[1L, ])
+  } else if (kernel$n_vars == 0L || length(data) == kernel$n_vars) {
+    x_data <- as.double(data)
+    is_single <- TRUE
+  } else {
+    stop("Multi-row `data` for `xg_f` must be a 2D matrix or data.frame.", call. = FALSE)
+  }
+
+  fn_cb <- function(x) sum(xgrad::xg_eval(kernel, x, x_data))
+  gr_cb <- if (is_single) {
+    function(x) as.double(xgrad::xg_grad(kernel, x, x_data))
+  } else {
+    function(x) as.double(colSums(xgrad::xg_jacobian(kernel, x, x_data)))
+  }
+  ehvp_cb <- if (is_single) {
+    function(x, v) as.double(xgrad::xg_hvp(kernel, x, x_data, v_theta = v)$hvp_theta)
+  } else {
+    nr <- nrow(x_data)
+    np <- kernel$n_params
+    function(x, v) {
+      acc <- numeric(np)
+      for (i in seq_len(nr)) {
+        acc <- acc + as.double(xgrad::xg_hvp(kernel, x, as.double(x_data[i, ]), v_theta = v)$hvp_theta)
+      }
+      acc
+    }
+  }
+  structure(
+    list(
+      fn = fn_cb,
+      gr = gr_cb,
+      ehvp = ehvp_cb,
+      n_params = kernel$n_params,
+      n_vars = kernel$n_vars
+    ),
+    class = "xm_xgrad_objective"
+  )
+}
+
+.xm_resolve_objective <- function(fn, gr = NULL, ehvp = NULL, ...) {
+  dots <- list(...)
+  if (inherits(fn, "xg_f")) {
+    data <- if (length(dots)) dots[[1L]] else NULL
+    fn <- xm_xgrad(fn, data = data)
+  }
+  if (inherits(fn, "xm_xgrad_objective")) {
+    fn_cb <- fn$fn
+    has_gr <- TRUE
+    gr_cb <- if (!is.null(gr)) gr else fn$gr
+    has_ehvp <- TRUE
+    ehvp_cb <- if (!is.null(ehvp)) ehvp else fn$ehvp
+    return(list(fn = fn_cb, gr = gr_cb, has_gr = has_gr, ehvp = ehvp_cb, has_ehvp = has_ehvp))
+  }
+  if (!is.function(fn)) {
+    stop("`fn` must be a function, an 'xm_xgrad_objective', or an 'xg_f' kernel", call. = FALSE)
+  }
+  fn_cb <- if (length(dots)) function(x) fn(x, ...) else function(x) fn(x)
+  has_gr <- !is.null(gr)
+  gr_cb <- if (!has_gr) function(x) numeric(0) else if (length(dots)) function(x) gr(x, ...) else function(x) gr(x)
+  has_ehvp <- !is.null(ehvp)
+  ehvp_cb <- if (!has_ehvp) function(x, v) numeric(0) else if (length(dots)) function(x, v) ehvp(x, v, ...) else function(x, v) ehvp(x, v)
+  list(fn = fn_cb, gr = gr_cb, has_gr = has_gr, ehvp = ehvp_cb, has_ehvp = has_ehvp)
+}
+
 #' Riemannian Smooth and Adaptive Optimization
 #'
 #' @param manifold An `"xm_manifold"` object.
 #' @param x0 Initial numeric parameter vector of length `manifold$ambient_dim`.
-#' @param fn Objective function `function(x)` returning a scalar numeric value.
-#' @param gr Optional Euclidean gradient function `function(x)` returning length
-#'   `manifold$ambient_dim`. If `NULL`, central finite differences are used.
-#' @param ehvp Optional Euclidean Hessian-vector product `function(x, v)` used by
-#'   `method = "rtr_cg"`.
+#' @param fn Objective function `function(x, ...)`, an `"xm_xgrad_objective"`
+#'   from [xm_xgrad()], or an `"xg_f"` kernel from `xgrad::xg_compile()`.
+#' @param gr Optional Euclidean gradient function `function(x, ...)` returning length
+#'   `manifold$ambient_dim`. If `NULL`, central finite differences are used
+#'   (or `xgrad` analytic gradient when `fn` is an `xgrad` kernel).
+#' @param ehvp Optional Euclidean Hessian-vector product `function(x, v, ...)` used by
+#'   `method = "rtr_cg"` (automatically wired when `fn` is an `xgrad` kernel).
 #' @param method Solver name (`"auto"`, `"rlbfgs"`, `"rbfgs_hz"`, `"rtr_cg"`,
 #'   `"rcg"`, `"landing"`, `"dyntriv"`, `"radam"`, or `"ramsgrad"`).
-#' @param control Control list from `xm_control()`.
+#' @param control Control list from [xm_control()] or named list of overrides.
+#' @param ... Additional arguments forwarded to `fn`, `gr`, and `ehvp` (or covariate
+#'   `data` when `fn` is an `"xg_f"` kernel).
 #'
 #' @return An object of class `"xm_result"`.
 #' @export
@@ -80,14 +199,12 @@ xm_minimize <- function(manifold,
                         ehvp = NULL,
                         method = c("auto", "rlbfgs", "rbfgs_hz", "rtr_cg",
                                    "rcg", "landing", "dyntriv", "radam", "ramsgrad"),
-                        control = xm_control()) {
+                        control = xm_control(),
+                        ...) {
   .xm_assert_manifold(manifold)
   method <- match.arg(method)
-  if (!is.function(fn)) stop("`fn` must be a function", call. = FALSE)
-  has_gr <- !is.null(gr)
-  has_ehvp <- !is.null(ehvp)
-  gr_fn <- if (has_gr) gr else function(x) numeric(0)
-  ehvp_fn <- if (has_ehvp) ehvp else function(x, v) numeric(0)
+  con <- .xm_resolve_control(control)
+  obj <- .xm_resolve_objective(fn, gr = gr, ehvp = ehvp, ...)
   res <- xm_minimize_r(
     as.double(x0),
     manifold$kinds,
@@ -96,25 +213,25 @@ xm_minimize <- function(manifold,
     manifold$metrics,
     manifold$retractions,
     manifold$auxs,
-    fn,
-    gr_fn,
-    has_gr,
-    ehvp_fn,
-    has_ehvp,
+    obj$fn,
+    obj$gr,
+    obj$has_gr,
+    obj$ehvp,
+    obj$has_ehvp,
     method,
-    control$rcg_variant,
-    control$dyntriv_map,
-    control$grad_tol,
-    control$step_tol,
-    control$max_iters,
-    control$max_evals,
-    control$lbfgs_memory,
-    control$max_cg_iters,
-    control$dyntriv_tau,
-    control$landing_lambda,
-    control$landing_eps_max,
-    control$landing_polish,
-    control$fd_step
+    con$rcg_variant,
+    con$dyntriv_map,
+    con$grad_tol,
+    con$step_tol,
+    con$max_iters,
+    con$max_evals,
+    con$lbfgs_memory,
+    con$max_cg_iters,
+    con$dyntriv_tau,
+    con$landing_lambda,
+    con$landing_eps_max,
+    con$landing_polish,
+    con$fd_step
   )
   class(res) <- "xm_result"
   res
@@ -156,16 +273,16 @@ xm_manpg <- function(p,
                      max_iters = 500L,
                      max_ssn_iters = 40L,
                      t_init = 1.0,
-                     fd_step = 1e-6) {
-  has_gr <- !is.null(gr)
-  gr_fn <- if (has_gr) gr else function(x) numeric(0)
+                     fd_step = 1e-6,
+                     ...) {
+  obj <- .xm_resolve_objective(fn, gr = gr, ...)
   res <- xm_manpg_r(
     as.double(x0),
     as.integer(p),
     as.integer(k),
-    fn,
-    gr_fn,
-    has_gr,
+    obj$fn,
+    obj$gr,
+    obj$has_gr,
     as.double(lambda),
     as.double(grad_tol),
     1e-10,

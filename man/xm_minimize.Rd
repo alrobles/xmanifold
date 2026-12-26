@@ -12,7 +12,8 @@ xm_minimize(
   ehvp = NULL,
   method = c("auto", "rlbfgs", "rbfgs_hz", "rtr_cg", "rcg", "landing", "dyntriv",
     "radam", "ramsgrad"),
-  control = xm_control()
+  control = xm_control(),
+  ...
 )
 }
 \arguments{
@@ -20,18 +21,23 @@ xm_minimize(
 
 \item{x0}{Initial numeric parameter vector of length \code{manifold$ambient_dim}.}
 
-\item{fn}{Objective function \verb{function(x)} returning a scalar numeric value.}
+\item{fn}{Objective function \verb{function(x, ...)}, an \code{"xm_xgrad_objective"}
+from \code{\link[=xm_xgrad]{xm_xgrad()}}, or an \code{"xg_f"} kernel from \code{xgrad::xg_compile()}.}
 
-\item{gr}{Optional Euclidean gradient function \verb{function(x)} returning length
-\code{manifold$ambient_dim}. If \code{NULL}, central finite differences are used.}
+\item{gr}{Optional Euclidean gradient function \verb{function(x, ...)} returning length
+\code{manifold$ambient_dim}. If \code{NULL}, central finite differences are used
+(or \code{xgrad} analytic gradient when \code{fn} is an \code{xgrad} kernel).}
 
-\item{ehvp}{Optional Euclidean Hessian-vector product \verb{function(x, v)} used by
-\code{method = "rtr_cg"}.}
+\item{ehvp}{Optional Euclidean Hessian-vector product \verb{function(x, v, ...)} used by
+\code{method = "rtr_cg"} (automatically wired when \code{fn} is an \code{xgrad} kernel).}
 
 \item{method}{Solver name (\code{"auto"}, \code{"rlbfgs"}, \code{"rbfgs_hz"}, \code{"rtr_cg"},
 \code{"rcg"}, \code{"landing"}, \code{"dyntriv"}, \code{"radam"}, or \code{"ramsgrad"}).}
 
-\item{control}{Control list from \code{xm_control()}.}
+\item{control}{Control list from \code{\link[=xm_control]{xm_control()}} or named list of overrides.}
+
+\item{...}{Additional arguments forwarded to \code{fn}, \code{gr}, and \code{ehvp} (or covariate
+\code{data} when \code{fn} is an \code{"xg_f"} kernel).}
 }
 \value{
 An object of class \code{"xm_result"}.

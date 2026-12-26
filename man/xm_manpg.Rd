@@ -15,7 +15,8 @@ xm_manpg(
   max_iters = 500L,
   max_ssn_iters = 40L,
   t_init = 1,
-  fd_step = 1e-06
+  fd_step = 1e-06,
+  ...
 )
 }
 \arguments{

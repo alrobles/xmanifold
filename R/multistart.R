@@ -24,6 +24,8 @@
 #' @param pre_dedup_f_tol Stage-1 relative objective merge tolerance.
 #' @param post_dedup_x_tol Stage-2 quotient distance merge tolerance.
 #' @param post_dedup_f_tol Stage-2 relative objective merge tolerance.
+#' @param ... Additional arguments forwarded to `fn` and `gr` (or covariate `data`
+#'   when `fn` is an `"xg_f"` kernel).
 #'
 #' @return An object of class `"xm_multistart_result"`.
 #' @export
@@ -54,14 +56,14 @@ xm_multistart <- function(manifold,
                           pre_dedup_x_tol = 1e-2,
                           pre_dedup_f_tol = 1e-2,
                           post_dedup_x_tol = 1e-3,
-                          post_dedup_f_tol = 1e-5) {
+                          post_dedup_f_tol = 1e-5,
+                          ...) {
   .xm_assert_manifold(manifold)
   sampling <- match.arg(sampling)
   method <- match.arg(method)
   quotient <- match.arg(quotient)
-  if (!is.function(fn)) stop("`fn` must be a function", call. = FALSE)
-  has_gr <- !is.null(gr)
-  gr_fn <- if (has_gr) gr else function(x) numeric(0)
+  con <- .xm_resolve_control(control)
+  obj <- .xm_resolve_objective(fn, gr = gr, ...)
   has_x0 <- !is.null(x0)
   x0_vec <- if (has_x0) as.double(x0) else numeric(0)
 
@@ -90,9 +92,9 @@ xm_multistart <- function(manifold,
     manifold$metrics,
     manifold$retractions,
     manifold$auxs,
-    fn,
-    gr_fn,
-    has_gr,
+    obj$fn,
+    obj$gr,
+    obj$has_gr,
     method,
     quotient,
     as.integer(p_bp),
@@ -102,10 +104,10 @@ xm_multistart <- function(manifold,
     as.double(seed),
     unit_samples,
     as.double(sample_radius),
-    control$grad_tol,
-    control$step_tol,
-    control$max_iters,
-    control$max_evals,
+    con$grad_tol,
+    con$step_tol,
+    con$max_iters,
+    con$max_evals,
     as.integer(explore_max_iters),
     as.integer(explore_max_evals),
     as.double(explore_grad_tol),
@@ -113,7 +115,7 @@ xm_multistart <- function(manifold,
     as.double(pre_dedup_f_tol),
     as.double(post_dedup_x_tol),
     as.double(post_dedup_f_tol),
-    control$fd_step
+    con$fd_step
   )
   class(res) <- "xm_multistart_result"
   res

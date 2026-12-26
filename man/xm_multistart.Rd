@@ -26,7 +26,8 @@ xm_multistart(
   pre_dedup_x_tol = 0.01,
   pre_dedup_f_tol = 0.01,
   post_dedup_x_tol = 0.001,
-  post_dedup_f_tol = 1e-05
+  post_dedup_f_tol = 1e-05,
+  ...
 )
 }
 \arguments{
@@ -74,6 +75,9 @@ xm_multistart(
 \item{post_dedup_x_tol}{Stage-2 quotient distance merge tolerance.}
 
 \item{post_dedup_f_tol}{Stage-2 relative objective merge tolerance.}
+
+\item{...}{Additional arguments forwarded to \code{fn} and \code{gr} (or covariate \code{data}
+when \code{fn} is an \code{"xg_f"} kernel).}
 }
 \value{
 An object of class \code{"xm_multistart_result"}.
