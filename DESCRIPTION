@@ -16,11 +16,12 @@ Description: Clean-room MIT Riemannian geometry and manifold optimization
     Grassmann, symmetric positive definite (log-Cholesky and
     Bures-Wasserstein), Fisher-Rao simplex, Lorentz hyperbolic, correlation
     elliptope (poly-hyperbolic Cholesky, hemisphere product, and matrix-logarithm
-    charts), and product manifolds; intrinsic smooth and nonsmooth solvers
-    including Riemannian L-BFGS, Hager-Zhang BFGS, Steihaug-Toint trust-region
-    Newton-CG with Weingarten Hessians, Riemannian conjugate gradient,
-    retraction-free landing flow, outer-restarted dynamic trivialization,
-    Riemannian Adam/AMSGrad, and ManPG for sparse Stiefel problems; plus
+    charts), and product manifolds; intrinsic smooth and non-smooth solvers
+    including Riemannian 'L-BFGS', Hager-Zhang 'BFGS', Steihaug-Toint
+    trust-region 'Newton-CG' with Weingarten Hessians, Riemannian conjugate
+    gradient, retraction-free landing flow, outer-restarted dynamic
+    trivialization, Riemannian Adam and 'AMSGrad', and 'ManPG' for sparse
+    Stiefel problems; plus
     Haar-uniform quasi-Monte Carlo multi-start via 'sobol' with hyperoctahedral
     quotient deduplication and optional 'lkj', 'xgrad', and 'xsolver'
     interoperability. Methods follow Edelman, Arias, and Smith (1998)
