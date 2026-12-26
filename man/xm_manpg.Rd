@@ -41,6 +41,9 @@ xm_manpg(
 \item{t_init}{Initial proximal step size.}
 
 \item{fd_step}{Finite-difference step when \code{gr} is \code{NULL}.}
+
+\item{...}{Additional arguments forwarded to \code{fn} and \code{gr} (or covariate
+\code{data} when \code{fn} is an \code{"xg_f"} kernel).}
 }
 \value{
 An object of class \code{"xm_manpg_result"}.

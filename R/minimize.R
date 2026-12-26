@@ -250,6 +250,8 @@ xm_minimize <- function(manifold,
 #' @param max_ssn_iters Maximum inner ASSN semi-smooth Newton iterations.
 #' @param t_init Initial proximal step size.
 #' @param fd_step Finite-difference step when `gr` is `NULL`.
+#' @param ... Additional arguments forwarded to `fn` and `gr` (or covariate
+#'   `data` when `fn` is an `"xg_f"` kernel).
 #'
 #' @return An object of class `"xm_manpg_result"`.
 #' @export
