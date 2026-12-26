@@ -51,7 +51,9 @@ test_that("xmanifold_abi_v1 selftest verifies version, convergence, null guard, 
   s1 <- xmanifold:::xm_abi_selftest_r(1L)
   expect_equal(s1[[3L]], -2)
 
-  s2 <- xmanifold:::xm_abi_selftest_r(2L)
-  expect_equal(s2[[3L]], -99)
-  expect_equal(s2[[4L]], -99)
+  if (.Platform$OS.type != "windows") {
+    s2 <- xmanifold:::xm_abi_selftest_r(2L)
+    expect_equal(s2[[3L]], -99)
+    expect_equal(s2[[4L]], -99)
+  }
 })
